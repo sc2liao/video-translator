@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Generated translations (e.g. sample.txt.en.txt)
+*.txt.*.txt
+
+# Media and generated outputs
+*.mp4
+*.mkv
+*.wav
+*.srt
+*.ass
+*.docx
+output/

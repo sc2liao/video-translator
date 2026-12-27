@@ -1,0 +1,8 @@
+# Python packages for video-translator. Installed by setup.bat into .venv.
+# translate_text.py itself needs only the standard library.
+# License notes kept for every package (see README "Third-party licenses").
+
+faster-whisper>=1.1      # MIT - speech-to-text (milestone 2)
+python-docx>=1.1         # MIT - .docx export (milestone 3)
+opencc-python-reimplemented>=0.1.7   # Apache-2.0 - Simplified -> Traditional (zh-TW)
+# PySide6 (LGPL-3.0) will be added when the GUI is built (milestone 5).

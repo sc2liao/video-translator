@@ -1,0 +1,14 @@
+Hello everyone. Today I'll explain how to install the driver.
+First, open Device Manager and check whether the USB device is recognized.
+If it isn't recognized, try replacing the cable or connecting to a different port.
+Wait a moment, an error code 0x80070005 is showing up.
+This is a problem that often occurs when you don't have administrator privileges.
+Welcome back, everyone. Today we're going to look at how the Qt signal and slot mechanism works.
+If you connect a signal to a slot across threads, Qt will queue the call automatically.
+Make sure you don't block the main thread, otherwise the UI will freeze.
+That's it for today, thanks for watching and see you next time.
+Hello everyone, welcome to today's tutorial video.
+This program can convert the speech in a video to text, then translate it into other languages.
+If the recognition result is incorrect, you can edit the subtitles manually and export again.
+The probe card on the test equipment needs to be calibrated once a week, otherwise the yield will drop.
+All right, that's all for today. See you next time.

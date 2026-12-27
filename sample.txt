@@ -1,0 +1,14 @@
+皆さん、こんにちは。今日はドライバーのインストール方法について説明します。
+まず、デバイスマネージャーを開いて、USBデバイスが認識されているか確認してください。
+認識されていない場合は、ケーブルを交換するか、別のポートに接続してみてください。
+ちょっと待って、エラーコード0x80070005が出ていますね。
+これは管理者権限がないときによく起こる問題です。
+Welcome back, everyone. Today we're going to look at how the Qt signal and slot mechanism works.
+If you connect a signal to a slot across threads, Qt will queue the call automatically.
+Make sure you don't block the main thread, otherwise the UI will freeze.
+That's it for today, thanks for watching and see you next time.
+大家好，歡迎收看今天的教學影片。
+這個程式可以把影片裡的語音轉成文字，再翻譯成其他語言。
+如果辨識結果不正確，你可以手動修改字幕後再重新輸出。
+測試設備的探針卡需要每週校正一次，否則良率會下降。
+好了，今天就先講到這裡，我們下次再見。
