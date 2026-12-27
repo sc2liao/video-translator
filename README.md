@@ -19,7 +19,7 @@ It installs whatever is missing and skips what is already there, so it is safe t
 | 1 | Ollama (local AI runtime) | winget `Ollama.Ollama` |
 | 2 | ffmpeg | winget `Gyan.FFmpeg` |
 | 3 | Python packages | `.venv` + `requirements.txt` |
-| 4 | AI model | `ollama pull qwen2.5:7b` (~4.7 GB) |
+| 4 | AI model | `ollama pull qwen3:8b` (~5.2 GB) |
 
 Options (run from a terminal in this folder):
 
@@ -55,6 +55,6 @@ Personal side project; notes kept in case that changes.
 | python-docx | MIT | |
 | opencc-python-reimplemented | Apache-2.0 | |
 | Ollama | MIT | installed separately, not bundled |
-| Qwen2.5 7B model | Apache-2.0 | check each model's license before other use |
+| Qwen3 8B model (default), Qwen2.5 7B | Apache-2.0 | check each model's license before other use |
 | ffmpeg (Gyan build) | GPL | installed separately; fine for personal use, check before distributing |
 | PySide6 (planned GUI) | LGPL-3.0 | |

@@ -5,7 +5,7 @@ Each step is skipped when already done, so it is safe to run again:
   1. Ollama   (local AI runtime; Windows: winget Ollama.Ollama)
   2. ffmpeg   (video/audio tool; Windows: winget Gyan.FFmpeg)
   3. .venv with the Python packages from requirements.txt
-  4. Ollama model(s), default qwen2.5:7b
+  4. Ollama model(s), default qwen3:8b
 
 Options:
   --models qwen2.5:7b,qwen3:8b   models to download (comma-separated)
@@ -108,7 +108,7 @@ def ollama_models():
 
 def main():
     ap = argparse.ArgumentParser(description="Set up video-translator")
-    ap.add_argument("--models", default="qwen2.5:7b")
+    ap.add_argument("--models", default="qwen3:8b")
     ap.add_argument("--skip-models", action="store_true")
     ap.add_argument("--check", action="store_true", help="report only, install nothing")
     a = ap.parse_args()

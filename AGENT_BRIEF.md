@@ -41,7 +41,15 @@ Owner: a Windows Qt/C++ developer, comfortable with Python. Personal side projec
   -> EN: good, all lines, terms correct. -> zh-TW: good, real Traditional, a few
   Mainland terms (設備管理員, 識別, 信號). -> JA: POOR: Chinese words leak in (否则, 再见,
   whole lines left in Chinese), 探針卡 mistranslated, one hallucinated line. A stricter
-  prompt helped only a little. Next: try qwen3:8b and a glossary.
+  prompt helped only a little.
+  2026-12-28 qwen2.5:7b vs qwen3:8b ("think": false), 6 directions, one source language
+  per file: qwen3:8b is better and is now the DEFAULT model (setup.py pulls it).
+  - ->JA: qwen3 has no Chinese leaks and gets プローブカード right; qwen2.5 still leaks
+    (否则, whole Chinese line). qwen3 still made one meaning error (lost "otherwise").
+  - ->zh-TW: qwen3 uses Taiwan terms (裝置管理員, 訊號) but wrote 駕駛程式 for "driver".
+  - ->EN: both good.
+  - Speed: qwen3 ~1.5-2x slower than qwen2.5 on this CPU.
+  Conclusion: a glossary option is needed for terms; keep a review/edit step.
 - sample.txt : 14 test lines (5 JA, 4 EN, 5 zh-TW) with technical terms
   (driver install, error code 0x80070005, Qt signals/slots, probe card calibration).
 - reference_en.txt : reference English translation of sample.txt, written by Claude,

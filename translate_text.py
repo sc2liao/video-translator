@@ -42,6 +42,7 @@ def chat(host, model, system, user, timeout=300):
     body = json.dumps({
         "model": model,
         "stream": False,
+        "think": False,  # qwen3 etc.: skip long reasoning (very slow on CPU)
         "options": {"temperature": 0},
         "messages": [
             {"role": "system", "content": system},
@@ -89,7 +90,7 @@ def main():
     ap.add_argument("input", help="UTF-8 text file, one subtitle/sentence per line")
     ap.add_argument("--src", default="auto", choices=["auto", "ja", "en", "zh-TW", "zh-CN"])
     ap.add_argument("--tgt", required=True, choices=["ja", "en", "zh-TW", "zh-CN"])
-    ap.add_argument("--model", default="qwen2.5:7b",
+    ap.add_argument("--model", default="qwen3:8b",
                     help="Ollama model name; comma-separate several to compare")
     ap.add_argument("--host", default="http://localhost:11434")
     ap.add_argument("--batch", type=int, default=10, help="lines per request")
