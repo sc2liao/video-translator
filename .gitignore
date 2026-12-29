@@ -3,7 +3,14 @@
 __pycache__/
 *.pyc
 
-# Generated translations (e.g. sample.txt.en.txt)
+# Per-PC and generated state
+settings.json
+cache/
+logs/
+tests/media/
+
+# Generated translations (e.g. sample.ja.txt, old sample.txt.en.txt)
+sample.*.txt
 *.txt.*.txt
 
 # Media and generated outputs

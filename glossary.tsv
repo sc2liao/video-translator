@@ -1,0 +1,18 @@
+# Glossary: fixed translations for names and technical terms.
+# One term per line. Columns are separated by | (or TAB). Leave a cell empty if not needed.
+# Only terms that appear in the text are sent to the translation model.
+# Edit freely; the change is used on the next run.
+en | ja | zh-TW
+driver | ドライバー | 驅動程式
+device driver | デバイスドライバー | 裝置驅動程式
+Device Manager | デバイスマネージャー | 裝置管理員
+administrator privileges | 管理者権限 | 系統管理員權限
+error code | エラーコード | 錯誤代碼
+probe card | プローブカード | 探針卡
+test equipment | テスト装置 | 測試設備
+yield | 歩留まり | 良率
+calibrate | 校正する | 校正
+signal and slot | シグナルとスロット | 訊號與槽
+main thread | メインスレッド | 主執行緒
+thread | スレッド | 執行緒
+subtitles | 字幕 | 字幕

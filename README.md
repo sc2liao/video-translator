@@ -1,48 +1,121 @@
-# video-translator
+# Video Translator
 
-Translate Japanese / English / Traditional Chinese between each other, from a text file
-or from the speech in a video (subtitles as .ass or burned into a new mp4).
-Runs locally with Ollama; nothing is sent online.
+Translates between **Japanese, English and Traditional Chinese** (all directions):
 
-See [AGENT_BRIEF.md](AGENT_BRIEF.md) for goals, decisions and milestones.
+- **Videos and audio**: speech is turned into text, translated, and saved as subtitles
+  (`.ass` + `.srt`), or burned into a new `.mp4`. Optional two-language subtitles.
+- **Subtitle files** (`.srt`) and **text files** (`.txt`).
+- Also saves the transcript and translation as `.txt` and Word (`.docx`).
+
+Everything runs on your own PC (Ollama + Whisper); nothing is sent online.
+See [AGENT_BRIEF.md](AGENT_BRIEF.md) for goals, design decisions and status.
 
 ## Setup on a new PC (Windows)
 
 1. Copy or clone this folder.
 2. Double-click **`setup.bat`**.
+3. Start the app with the **Video Translator** shortcut on the desktop (or `VideoTranslator.bat`).
 
-It installs whatever is missing and skips what is already there, so it is safe to run again:
+Setup checks the PC's hardware, chooses models that suit it, and installs whatever is
+missing. Each step is skipped when already done, so it is safe to run again.
 
 | Step | What | How |
 |---|---|---|
-| 0 | Python 3.10+ | winget `Python.Python.3.12` (done by setup.bat) |
-| 1 | Ollama (local AI runtime) | winget `Ollama.Ollama` |
-| 2 | ffmpeg | winget `Gyan.FFmpeg` |
-| 3 | Python packages | `.venv` + `requirements.txt` |
-| 4 | AI model | `ollama pull qwen3:8b` (~5.2 GB) |
+| 0 | Detect RAM / CPU / GPU, choose models | saved in `settings.json` |
+| 1 | Ollama (runs the translation model) | winget `Ollama.Ollama` |
+| 2 | ffmpeg (audio/video) | winget `Gyan.FFmpeg` |
+| 3 | Python packages | `.venv` + `requirements.txt` (Python itself via winget if missing) |
+| 4 | Translation model | `ollama pull <model>` |
+| 5 | Speech model (Whisper) | downloaded from Hugging Face |
+| 6 | Desktop shortcut | "Video Translator" |
 
-Options (run from a terminal in this folder):
+Options (from a terminal in this folder): `setup.bat --check` (report only),
+`setup.bat --recommend` (reset model choices to the recommendation),
+`setup.bat --models qwen3:8b,qwen3:4b` (download these; the first becomes the default),
+`setup.bat --skip-models`, `setup.bat --no-shortcut`.
+
+A `.venv` folder copied from another PC does not work there; setup notices and rebuilds it.
+Offline PC: copy `%USERPROFILE%\.ollama\models` and `%USERPROFILE%\.cache\huggingface` from a PC
+that has the models.
+
+### Which models are chosen
+
+| This PC | Translation model | Speech model |
+|---|---|---|
+| NVIDIA GPU with 22 GB+ | qwen3:30b | large-v3-turbo on the GPU * |
+| NVIDIA GPU with 11 GB+ | qwen3:14b | large-v3-turbo on the GPU * |
+| NVIDIA GPU with 6 GB+ | qwen3:8b | large-v3-turbo on the GPU * |
+| CPU only, 30 GB+ RAM | qwen3:30b (mixture-of-experts: fast on a CPU) | medium (8+ cores) or small |
+| CPU only, 12 GB+ RAM | qwen3:8b | medium (8+ cores, 16 GB) or small |
+| CPU only, 7 GB+ RAM | qwen3:4b | small |
+| less | qwen3:1.7b | base |
+
+\* Whisper on an NVIDIA GPU needs the CUDA 12 cuBLAS and cuDNN 9 DLLs (not installed by
+setup; from NVIDIA's CUDA/cuDNN installers). Without them speech recognition uses the CPU,
+and the translation model still uses the GPU through Ollama.
+
+### Changing models later
+
+- **App:** *Settings...* lists the downloaded translation models, with *Download...* to get
+  another one, and lets you pick the speech model, its accuracy, the glossary and the video
+  encoder. *Use recommended* goes back to the recommendation.
+- **Command line, one run only:** `--model qwen3:4b`, `--whisper-model medium`.
+- **Permanently:** edit `settings.json`, or `setup.bat --models <name>`.
+
+## Using the app
+
+1. Choose **Video / audio / .srt** or **Text file**, then add files (or drag them into the window;
+   several files are processed one after another).
+2. Choose the languages. *Auto-detect* works for the source.
+3. Choose the output: a subtitle file only (fast), or burned into a new `.mp4` (the original is
+   never changed). Optional: two languages, review before saving, `.txt`, Word.
+4. **Start**. With *Review* on, a table opens after translation: fix any line, change times,
+   or select lines and press *Translate again*. *Save* writes the files.
+
+Output files go next to the input (or to the chosen folder), e.g. for `talk.mp4` → Chinese:
+`talk.zh-TW.ass`, `talk.zh-TW.srt`, `talk.ja.srt` (transcript), `talk.zh-TW.txt`, `talk.ja.txt`,
+`talk.zh-TW.docx`, and with burn-in `talk.zh-TW.mp4`.
+
+## Command line
 
 ```
-setup.bat --check                         report what is missing, install nothing
-setup.bat --models qwen2.5:7b,qwen3:8b    download several models
-setup.bat --skip-models                   skip the model download
+.venv\Scripts\python vt.py text  notes.txt --tgt en --docx
+.venv\Scripts\python vt.py video talk.mp4 --tgt zh-TW --burn --bilingual --docx
+.venv\Scripts\python vt.py video talk.ja.srt --tgt en         translate a subtitle file
+.venv\Scripts\python vt.py burn  talk.mp4 talk.zh-TW.ass     burn subtitles you edited
+.venv\Scripts\python vt.py models                            downloaded / current / recommended
+.venv\Scripts\python vt.py hwinfo                            hardware, recommendation, encoders
 ```
 
-Offline PC: copy `%USERPROFILE%\.ollama\models` from a PC that has the model.
+`vt.py video --help` lists all options (`--src`, `--model`, `--whisper-model`, `--beam`,
+`--encoder`, `--glossary`, `--out-dir`, ...).
 
-Hardware: 16 GB RAM is enough for 7B/8B models. An NVIDIA GPU makes everything
-much faster; without one it runs on the CPU (about 7 s per line on an i7-1185G7).
+## Glossary
 
-## Usage (for now: text only)
+[glossary.tsv](glossary.tsv) fixes how names and technical terms are translated
+(e.g. probe card = プローブカード = 探針卡). One term per line, columns `en | ja | zh-TW`.
+Only the terms that appear in the text are sent to the model, so a long glossary costs nothing.
 
-```
-.venv\Scripts\python translate_text.py sample.txt --tgt en
-.venv\Scripts\python translate_text.py sample.txt --tgt zh-TW
-.venv\Scripts\python translate_text.py sample.txt --tgt ja --model qwen2.5:7b,qwen3:8b
-```
+## Speed (measured on an i7-1185G7 laptop, 16 GB RAM, no NVIDIA GPU)
 
-Output goes to `<input>.<tgt>.txt`.
+| Step | Speed | 10-minute video |
+|---|---|---|
+| Speech-to-text, Whisper small, CPU | 2.7-3.6x real time | ~3-4 min |
+| Translation, qwen3:8b, CPU | ~5 tokens/s, ~4-7 s per subtitle | ~8-12 min |
+| Burn-in 1080p, Intel Quick Sync | ~2x real time (CPU libx264: 0.7x) | ~5 min |
+
+What makes it faster: an NVIDIA GPU (translation several times faster), a smaller model in
+Settings, beam size 1 (about 25% faster speech-to-text), and the subtitle-file output instead
+of burn-in. Transcripts are saved in `cache/`, so translating the same video into a second
+language skips speech-to-text.
+
+## Developer notes
+
+- Code: [translator/](translator/) (pipeline, transcribe, translate, subtitles, video, export,
+  hardware, settings), [gui.py](gui.py), [vt.py](vt.py), [setup.py](setup.py).
+- Tests: `.venv\Scripts\python -m unittest discover -s tests` (no models needed).
+  `tests\make_test_video.py` makes short speech videos with the Windows voices.
+- Logs of the app: `logs\gui.log`.
 
 ## Third-party licenses
 
@@ -51,10 +124,13 @@ Personal side project; notes kept in case that changes.
 | Component | License | Note |
 |---|---|---|
 | faster-whisper | MIT | |
+| CTranslate2 (pulled in by faster-whisper) | MIT | |
 | PyAV (pulled in by faster-whisper) | BSD-3-Clause | wheels bundle FFmpeg libraries (LGPL) |
 | python-docx | MIT | |
 | opencc-python-reimplemented | Apache-2.0 | |
+| PySide6-Essentials 6.12 | LGPL-3.0 | used as an unmodified pip package (dynamic linking) |
+| Whisper models (OpenAI weights, faster-whisper conversions) | MIT | downloaded at setup |
+| Qwen3 / Qwen2.5 models | Apache-2.0 | check each model's license before other use |
 | Ollama | MIT | installed separately, not bundled |
-| Qwen3 8B model (default), Qwen2.5 7B | Apache-2.0 | check each model's license before other use |
-| ffmpeg (Gyan build) | GPL | installed separately; fine for personal use, check before distributing |
-| PySide6 (planned GUI) | LGPL-3.0 | |
+| ffmpeg (Gyan full build) | GPL | installed separately; fine for personal use, check before distributing |
+| NVIDIA cuBLAS / cuDNN (optional) | NVIDIA license | only if you install them for GPU speech recognition |

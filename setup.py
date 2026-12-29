@@ -2,15 +2,20 @@
 """Set up video-translator on a new PC. Normally started by setup.bat (double-click).
 
 Each step is skipped when already done, so it is safe to run again:
+  0. Detect the hardware and choose models that suit this PC (saved in settings.json)
   1. Ollama   (local AI runtime; Windows: winget Ollama.Ollama)
   2. ffmpeg   (video/audio tool; Windows: winget Gyan.FFmpeg)
   3. .venv with the Python packages from requirements.txt
-  4. Ollama model(s), default qwen3:8b
+  4. Translation model(s) in Ollama
+  5. Speech model (Whisper)
+  6. Desktop shortcut "Video Translator"
 
 Options:
-  --models qwen2.5:7b,qwen3:8b   models to download (comma-separated)
-  --skip-models                  do not download models
-  --check                        only report what is missing; install nothing
+  --models qwen3:8b,qwen3:4b   translation models to download (the first becomes the default)
+  --recommend                  reset the model choices to the recommendation for this PC
+  --skip-models                download no models
+  --no-shortcut                do not create the desktop shortcut
+  --check                      only report what is missing; install nothing
 
 Standard library only, so it runs on a bare Python install.
 """
@@ -25,15 +30,17 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VENV = ROOT / ".venv"
-VENV_PY = VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-OLLAMA_URL = "http://localhost:11434"
-IS_WIN = os.name == "nt"
+sys.path.insert(0, str(ROOT))
+from translator import hardware  # noqa: E402  (standard library only)
+from translator.settings import Settings  # noqa: E402
 
-# Where winget puts tools whose PATH change is not visible to this process yet.
-EXTRA_DIRS = [
-    Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Ollama",
-]
+VENV = ROOT / ".venv"
+IS_WIN = os.name == "nt"
+VENV_PY = VENV / ("Scripts/python.exe" if IS_WIN else "bin/python")
+VENV_PYW = VENV / ("Scripts/pythonw.exe" if IS_WIN else "bin/python")
+OLLAMA_URL = "http://localhost:11434"
+EXTRA_DIRS = [Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Ollama"]
+SHORTCUT_NAME = "Video Translator.lnk"
 
 missing = []
 
@@ -57,8 +64,7 @@ def refresh_path():
         return
     import winreg
     parts = []
-    for hive, key in ((winreg.HKEY_LOCAL_MACHINE,
-                       r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"),
+    for hive, key in ((winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"),
                       (winreg.HKEY_CURRENT_USER, r"Environment")):
         try:
             with winreg.OpenKey(hive, key) as k:
@@ -94,7 +100,8 @@ def winget_install(pkg_id, name, check):
 
 def first_line(cmd):
     r = subprocess.run(cmd, capture_output=True, text=True)
-    return (r.stdout or r.stderr).strip().splitlines()[0] if (r.stdout or r.stderr) else ""
+    out = (r.stdout or r.stderr).strip()
+    return out.splitlines()[0] if out else ""
 
 
 def ollama_models():
@@ -106,10 +113,42 @@ def ollama_models():
         return None
 
 
+def venv_works():
+    if not VENV_PY.exists():
+        return False
+    try:  # a .venv copied from another PC points to a Python that is not here
+        return subprocess.run([str(VENV_PY), "-c", "import sys"], capture_output=True, timeout=60).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def desktop_dir():
+    if not IS_WIN:
+        return Path.home() / "Desktop"
+    r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                        "[Environment]::GetFolderPath('Desktop')"], capture_output=True, text=True)
+    return Path(r.stdout.strip() or Path.home() / "Desktop")
+
+
+def create_shortcut():
+    def q(p):  # PowerShell single-quoted string
+        return "'" + str(p).replace("'", "''") + "'"
+    lnk = desktop_dir() / SHORTCUT_NAME
+    script = (f"$s = (New-Object -ComObject WScript.Shell).CreateShortcut({q(lnk)}); "
+              f"$s.TargetPath = {q(VENV_PYW)}; $s.Arguments = {q(chr(34) + str(ROOT / 'gui.py') + chr(34))}; "
+              f"$s.WorkingDirectory = {q(ROOT)}; $s.IconLocation = {q(ROOT / 'assets' / 'app.ico')}; "
+              "$s.Description = 'Translate videos and text (JA/EN/ZH)'; $s.Save()")
+    r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+                       capture_output=True, text=True)
+    return lnk if r.returncode == 0 else None
+
+
 def main():
     ap = argparse.ArgumentParser(description="Set up video-translator")
-    ap.add_argument("--models", default="qwen3:8b")
+    ap.add_argument("--models", help="translation models to download, comma-separated")
+    ap.add_argument("--recommend", action="store_true", help="reset model choices to the recommendation")
     ap.add_argument("--skip-models", action="store_true")
+    ap.add_argument("--no-shortcut", action="store_true")
     ap.add_argument("--check", action="store_true", help="report only, install nothing")
     a = ap.parse_args()
 
@@ -118,25 +157,51 @@ def main():
         sys.exit("Python 3.10 or newer is required.")
     ok("Python version is fine")
 
-    step("1/4 Ollama (local AI runtime)")
+    # ------------------------------------------------------------ 0. hardware
+    step("0/6 This PC")
+    rec = hardware.recommend()
+    print("  " + hardware.describe(rec["hw"]))
+    for r in rec["reasons"]:
+        print("  - " + r)
+    settings = Settings.load(autosave=not a.check)
+    if a.recommend:
+        settings.apply_recommendation(rec)
+    models = [m.strip() for m in (a.models or "").split(",") if m.strip()]
+    if models:
+        settings.llm_model = models[0]
+    if settings.llm_model != rec["llm_model"] or settings.whisper_model != rec["whisper_model"]:
+        print(f"  Your choice is kept: translation model {settings.llm_model}, speech model "
+              f"{settings.whisper_model} (use --recommend to switch to the recommendation)")
+    if not a.check:
+        settings.save()
+    ok(f"settings.json: translation model {settings.llm_model}, speech model {settings.whisper_model} "
+       f"({settings.whisper_device})")
+
+    # ------------------------------------------------------------ 1. Ollama
+    step("1/6 Ollama (local AI runtime)")
     if find("ollama") or winget_install("Ollama.Ollama", "Ollama", a.check):
         if find("ollama"):
             ok(first_line(["ollama", "--version"]))
 
-    step("2/4 ffmpeg (video/audio tool)")
+    # ------------------------------------------------------------ 2. ffmpeg
+    step("2/6 ffmpeg (video/audio tool)")
     if find("ffmpeg") or winget_install("Gyan.FFmpeg", "ffmpeg", a.check):
         if find("ffmpeg"):
             ok(first_line(["ffmpeg", "-hide_banner", "-version"]))
         else:
-            print("  ffmpeg installed; open a new window for it to be on PATH.")
+            print("  ffmpeg installed; it will be found after a restart of this window.")
 
-    step("3/4 Python packages (.venv)")
+    # ------------------------------------------------------------ 3. packages
+    step("3/6 Python packages (.venv)")
     if a.check:
-        if VENV_PY.exists():
+        if venv_works():
             ok(".venv exists (packages not re-checked with --check)")
         else:
             todo(".venv not created yet", ".venv")
     else:
+        if VENV.exists() and not venv_works():
+            print("  .venv is broken (copied from another PC?); creating it again ...", flush=True)
+            shutil.rmtree(VENV)
         if not VENV_PY.exists():
             print("  Creating .venv ...", flush=True)
             subprocess.run([sys.executable, "-m", "venv", str(VENV)], check=True)
@@ -147,7 +212,9 @@ def main():
             sys.exit("pip install failed (see messages above).")
         ok("packages installed")
 
-    step("4/4 AI model(s)")
+    # ------------------------------------------------------------ 4. translation models
+    step("4/6 Translation model(s)")
+    wanted = models or [settings.llm_model]
     if a.skip_models:
         print("  skipped (--skip-models)")
     elif find("ollama"):
@@ -168,7 +235,7 @@ def main():
             else:
                 sys.exit("Ollama did not start. Open the Ollama app, then run setup again.")
         else:
-            for m in [x.strip() for x in a.models.split(",") if x.strip()]:
+            for m in wanted:
                 full = m if ":" in m else f"{m}:latest"
                 if full in have:
                     ok(f"{m} already downloaded")
@@ -180,14 +247,45 @@ def main():
                         sys.exit(f"ollama pull {m} failed")
                     ok(f"{m} downloaded")
 
-    if a.check:
-        if missing:
-            print(f"\nMissing: {', '.join(missing)}. Run setup.bat to install.")
-        else:
-            print("\nEverything is installed.")
+    # ------------------------------------------------------------ 5. speech model
+    step(f"5/6 Speech model (Whisper {settings.whisper_model})")
+    if a.skip_models:
+        print("  skipped (--skip-models)")
+    elif not VENV_PY.exists():
+        todo("needs the Python packages first", "speech model")
     else:
-        run = r".venv\Scripts\python" if IS_WIN else ".venv/bin/python"
-        print(f"\nSetup complete. Try:\n  {run} translate_text.py sample.txt --tgt en")
+        env = dict(os.environ, HF_HUB_DISABLE_SYMLINKS_WARNING="1", PYTHONIOENCODING="utf-8")
+        probe = (f"from faster_whisper import download_model; "
+                 f"download_model({settings.whisper_model!r}, local_files_only=True)")
+        have = subprocess.run([str(VENV_PY), "-c", probe], capture_output=True, env=env).returncode == 0
+        if have:
+            ok("already downloaded")
+        elif a.check:
+            todo(f"speech model {settings.whisper_model} not downloaded", "speech model")
+        else:
+            print("  Downloading (0.1 - 3 GB depending on the model) ...", flush=True)
+            get = f"from faster_whisper import download_model; download_model({settings.whisper_model!r})"
+            if subprocess.run([str(VENV_PY), "-c", get], env=env).returncode != 0:
+                sys.exit("Speech model download failed (is huggingface.co reachable?).")
+            ok("downloaded")
+
+    # ------------------------------------------------------------ 6. shortcut
+    step("6/6 Desktop shortcut")
+    if not IS_WIN or a.no_shortcut:
+        print("  skipped")
+    elif a.check:
+        lnk = desktop_dir() / SHORTCUT_NAME
+        ok(f"{lnk} exists") if lnk.exists() else todo("no desktop shortcut yet", "shortcut")
+    else:
+        lnk = create_shortcut()
+        ok(f"{lnk}") if lnk else print("  Could not create the shortcut; use VideoTranslator.bat instead.")
+
+    if a.check:
+        print(f"\nMissing: {', '.join(missing)}. Run setup.bat to install." if missing
+              else "\nEverything is installed.")
+    else:
+        print("\nSetup complete. Start the app with the 'Video Translator' shortcut on the desktop "
+              "or VideoTranslator.bat.\nCommand line: .venv\\Scripts\\python vt.py --help")
 
 
 if __name__ == "__main__":
