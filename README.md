@@ -10,6 +10,34 @@ Translates between **Japanese, English and Traditional Chinese** (all directions
 Everything runs on your own PC (Ollama + Whisper); nothing is sent online.
 See [AGENT_BRIEF.md](AGENT_BRIEF.md) for goals, design decisions and status.
 
+## Quick start
+
+```
+git clone https://github.com/sc2liao/video-translator.git
+cd video-translator
+setup.bat
+```
+
+Then open **Video Translator** from the desktop, add a video, choose the target language
+and press **Start**.
+
+## How it works
+
+```
+video/audio --ffmpeg--> 16 kHz audio --Whisper--> timed text (source language)
+   --> join fragments into sentences --> translate in batches (Ollama, local LLM + glossary)
+   --> split long sentences into subtitles --> review table (optional)
+   --> .ass / .srt / .txt / .docx  (+ burn into a new .mp4 with ffmpeg)
+```
+
+## Requirements
+
+- Windows 10 or 11 with `winget` (setup uses it to install Python, Ollama and ffmpeg).
+  The Python code itself also runs on macOS/Linux if you install those three yourself.
+- 8 GB RAM minimum, 16 GB recommended. An NVIDIA GPU makes translation much faster.
+- About 10 GB of free disk space (models: 1.5-19 GB depending on the PC).
+- Internet during setup (downloads); none afterwards.
+
 ## Setup on a new PC (Windows)
 
 1. Copy or clone this folder.
@@ -108,6 +136,19 @@ What makes it faster: an NVIDIA GPU (translation several times faster), a smalle
 Settings, beam size 1 (about 25% faster speech-to-text), and the subtitle-file output instead
 of burn-in. Transcripts are saved in `cache/`, so translating the same video into a second
 language skips speech-to-text.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| "Cannot reach Ollama" | Start the Ollama app (tray icon), or run `setup.bat` again. |
+| "The translation model ... is not downloaded" | The app offers to download it; or *Settings... > Download...*. |
+| "ffmpeg was not found" | Run `setup.bat`; if it was just installed, open a new window. |
+| Translation is very slow | Choose a smaller model in Settings (e.g. `qwen3:4b`), or use a PC with an NVIDIA GPU. |
+| Wrong or inconsistent terms | Add them to `glossary.tsv`; use the review table's *Translate again*. |
+| Squares instead of characters in burned subtitles | Install a CJK font and set it in `settings.json` (`fonts`). |
+| `setup.bat` blocked by PowerShell policy | Not needed: setup uses only `.bat` and Python, no `.ps1` scripts. |
+| Something else | See `logs\gui.log`. |
 
 ## Developer notes
 
