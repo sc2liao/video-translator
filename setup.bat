@@ -10,6 +10,8 @@ call :findpy
 if not defined PY (
     echo Python 3.10+ not found. Installing Python 3.12 with winget ...
     winget install --id Python.Python.3.12 -e --silent --accept-package-agreements --accept-source-agreements
+    rem Tell setup.py, so uninstall.bat knows this Python came from setup.
+    set "VT_PYTHON_INSTALLED=1"
     rem winget does not refresh PATH in this window; try the default install location.
     if exist "%LOCALAPPDATA%\Programs\Python\Python312\python.exe" set "PY=%LOCALAPPDATA%\Programs\Python\Python312\python.exe"
     if not defined PY call :findpy

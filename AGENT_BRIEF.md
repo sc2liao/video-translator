@@ -81,6 +81,9 @@ glossary enforcement checks; speech model download progress in the GUI.
 ## Files in this folder
 - setup.bat / setup.py: one-click setup (hardware detection, Ollama, ffmpeg, .venv, models,
   desktop shortcut). VideoTranslator.bat: starts the GUI.
+- uninstall.bat / uninstall.py: asks per item and removes what setup installed. Setup and model
+  downloads record their installs in install-state.json (translator/install_state.py), so programs
+  that were already on the PC default to "keep".
 - gui.py: PySide6 app (main window, Settings, review table, model download).
 - vt.py: CLI (text, video, burn, models, hwinfo).
 - translator/: pipeline.py (jobs, transcript cache in cache/), transcribe.py (faster-whisper),

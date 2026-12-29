@@ -33,6 +33,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 from translator import hardware  # noqa: E402  (standard library only)
 from translator.settings import Settings  # noqa: E402
+from translator import install_state  # noqa: E402
 
 VENV = ROOT / ".venv"
 IS_WIN = os.name == "nt"
@@ -94,8 +95,18 @@ def winget_install(pkg_id, name, check):
                         "--accept-package-agreements", "--accept-source-agreements"])
     if r.returncode != 0:
         sys.exit(f"winget failed to install {name} (exit {r.returncode}).")
+    install_state.note_program(pkg_id, True)
     refresh_path()
     return True
+
+
+def need_program(tool, pkg_id, name, check):
+    """True if the tool is available (installing it with winget if needed)."""
+    if find(tool):
+        if not check:
+            install_state.note_program(pkg_id, False)  # was already here: uninstall keeps it
+        return True
+    return winget_install(pkg_id, name, check)
 
 
 def first_line(cmd):
@@ -156,6 +167,8 @@ def main():
     if sys.version_info < (3, 10):
         sys.exit("Python 3.10 or newer is required.")
     ok("Python version is fine")
+    if os.environ.get("VT_PYTHON_INSTALLED") == "1" and not a.check:
+        install_state.note_program("Python.Python.3.12", True)  # setup.bat installed it
 
     # ------------------------------------------------------------ 0. hardware
     step("0/6 This PC")
@@ -179,13 +192,13 @@ def main():
 
     # ------------------------------------------------------------ 1. Ollama
     step("1/6 Ollama (local AI runtime)")
-    if find("ollama") or winget_install("Ollama.Ollama", "Ollama", a.check):
+    if need_program("ollama", "Ollama.Ollama", "Ollama", a.check):
         if find("ollama"):
             ok(first_line(["ollama", "--version"]))
 
     # ------------------------------------------------------------ 2. ffmpeg
     step("2/6 ffmpeg (video/audio tool)")
-    if find("ffmpeg") or winget_install("Gyan.FFmpeg", "ffmpeg", a.check):
+    if need_program("ffmpeg", "Gyan.FFmpeg", "ffmpeg", a.check):
         if find("ffmpeg"):
             ok(first_line(["ffmpeg", "-hide_banner", "-version"]))
         else:
@@ -245,6 +258,7 @@ def main():
                     print(f"  Downloading {m} (several GB, this can take a while) ...", flush=True)
                     if subprocess.run(["ollama", "pull", m]).returncode != 0:
                         sys.exit(f"ollama pull {m} failed")
+                    install_state.note_model(m)
                     ok(f"{m} downloaded")
 
     # ------------------------------------------------------------ 5. speech model
@@ -278,6 +292,8 @@ def main():
         ok(f"{lnk} exists") if lnk.exists() else todo("no desktop shortcut yet", "shortcut")
     else:
         lnk = create_shortcut()
+        if lnk:
+            install_state.note_shortcut(lnk)
         ok(f"{lnk}") if lnk else print("  Could not create the shortcut; use VideoTranslator.bat instead.")
 
     if a.check:

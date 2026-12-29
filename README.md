@@ -18,8 +18,13 @@ cd video-translator
 setup.bat
 ```
 
+A fresh clone or ZIP download contains only the source code, so **setup.bat must be run once on
+each PC** before the app works. It installs the programs, Python packages and AI models (about
+10 GB, 20-60 min depending on the connection). Without git: on GitHub use **Code > Download ZIP**,
+unzip, then double-click `setup.bat`.
+
 Then open **Video Translator** from the desktop, add a video, choose the target language
-and press **Start**.
+and press **Start**. To remove everything again, run **`uninstall.bat`** ([Uninstall](#uninstall)).
 
 ## How it works
 
@@ -40,8 +45,9 @@ video/audio --ffmpeg--> 16 kHz audio --Whisper--> timed text (source language)
 
 ## Setup on a new PC (Windows)
 
-1. Copy or clone this folder.
-2. Double-click **`setup.bat`**.
+1. Clone this repository, or download it as a ZIP and unzip it, to any folder.
+2. Double-click **`setup.bat`** (needed once per PC; the clone has no programs or models yet).
+   If Windows SmartScreen asks, choose **More info > Run anyway**.
 3. Start the app with the **Video Translator** shortcut on the desktop (or `VideoTranslator.bat`).
 
 Setup checks the PC's hardware, chooses models that suit it, and installs whatever is
@@ -66,6 +72,9 @@ A `.venv` folder copied from another PC does not work there; setup notices and r
 Offline PC: copy `%USERPROFILE%\.ollama\models` and `%USERPROFILE%\.cache\huggingface` from a PC
 that has the models.
 
+Setup records what it installed in `install-state.json` (per PC, not in git), so the
+uninstaller can tell its own installs apart from programs that were already on the PC.
+
 ### Which models are chosen
 
 | This PC | Translation model | Speech model |
@@ -89,6 +98,25 @@ and the translation model still uses the GPU through Ollama.
   encoder. *Use recommended* goes back to the recommendation.
 - **Command line, one run only:** `--model qwen3:4b`, `--whisper-model medium`.
 - **Permanently:** edit `settings.json`, or `setup.bat --models <name>`.
+
+## Uninstall
+
+Double-click **`uninstall.bat`**. It lists everything setup installed, with sizes, and asks
+before removing each item:
+
+| Item | Where | Suggested |
+|---|---|---|
+| Desktop shortcut | Desktop | remove |
+| Speech models (Whisper) | `%USERPROFILE%\.cache\huggingface\hub` | remove |
+| Translation models | `ollama rm`, or the whole `%USERPROFILE%\.ollama` if Ollama is removed | remove the ones this app used |
+| Ollama, ffmpeg, Python 3.12 | winget | remove if setup installed it; keep if it was already on the PC |
+| pip download cache | `%LOCALAPPDATA%\pip\cache` (shared by all Python projects) | keep |
+| App files | `.venv`, `cache`, `logs`, `settings.json`, `install-state.json` | remove |
+
+Press Enter to accept the suggestion, or type `y` / `n`. Options: `uninstall.bat --dry-run`
+(only show), `--yes` (accept all suggestions), `--all` (remove every item listed).
+Your videos, text files and translations are never touched. Delete the project folder at
+the end to remove the app completely.
 
 ## Using the app
 

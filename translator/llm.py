@@ -132,3 +132,5 @@ class Ollama:
                 if progress:
                     total, done = d.get("total"), d.get("completed")
                     progress(done / total if total and done else None, d.get("status", ""))
+        from . import install_state
+        install_state.note_model(model)  # so uninstall.bat removes it too

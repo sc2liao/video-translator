@@ -5,6 +5,7 @@ __pycache__/
 
 # Per-PC and generated state
 settings.json
+install-state.json
 cache/
 logs/
 tests/media/
